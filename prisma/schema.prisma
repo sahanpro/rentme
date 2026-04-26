@@ -1,0 +1,204 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum ListingType {
+  SALE
+  RENT
+}
+
+enum PropertyType {
+  HOUSE
+  APARTMENT
+  VILLA
+  LAND
+  COMMERCIAL
+  OFFICE
+  ROOM
+  ANNEX
+}
+
+enum ListingStatus {
+  DRAFT
+  PENDING
+  PUBLISHED
+  REJECTED
+  SOLD
+  RENTED
+}
+
+enum Furnishing {
+  FURNISHED
+  UNFURNISHED
+}
+
+model User {
+  id               String    @id @default(cuid())
+  name             String?
+  email            String    @unique
+  emailVerified    DateTime?
+  image            String?
+  phone            String?
+  whatsapp         String?
+  role             Role      @default(USER)
+  passwordHash     String?
+  resetToken       String?
+  resetTokenExpiry DateTime?
+  properties       Property[]
+  favorites        Favorite[]
+  inquiries        Inquiry[] @relation("Inquirer")
+  accounts         Account[]
+  sessions         Session[]
+  adminActions     AdminAction[]
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}
+
+model Property {
+  id                String         @id @default(cuid())
+  title             String
+  description       String
+  propertyType      PropertyType
+  listingType       ListingType
+  status            ListingStatus  @default(PENDING)
+  price             Float
+  currency          String         @default("USD")
+  bedrooms          Int?
+  bathrooms         Int?
+  floorArea         Float?
+  landSize          Float?
+  parkingSpaces     Int?
+  furnishing        Furnishing?
+  address           String
+  city              String
+  district          String
+  country           String
+  zipCode           String?
+  latitude          Float?
+  longitude         Float?
+  nearbyPlaces      String?
+  ownerAgentName    String
+  contactPhone      String
+  contactEmail      String
+  whatsappNumber    String?
+  availability      String?
+  featuredImageId   String?
+  isFeatured        Boolean        @default(false)
+  ownerId           String
+  owner             User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  images            PropertyImage[]
+  amenities         PropertyAmenity[]
+  favorites         Favorite[]
+  inquiries         Inquiry[]
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@index([listingType])
+  @@index([propertyType])
+  @@index([status])
+  @@index([city, district, country])
+}
+
+model PropertyImage {
+  id          String   @id @default(cuid())
+  url         String
+  publicId    String?
+  position    Int      @default(0)
+  propertyId  String
+  property    Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+}
+
+model Amenity {
+  id          String           @id @default(cuid())
+  name        String           @unique
+  properties  PropertyAmenity[]
+}
+
+model PropertyAmenity {
+  propertyId String
+  amenityId  String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  amenity    Amenity  @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+
+  @@id([propertyId, amenityId])
+}
+
+model Favorite {
+  id         String   @id @default(cuid())
+  userId     String
+  propertyId String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, propertyId])
+}
+
+model Inquiry {
+  id          String   @id @default(cuid())
+  propertyId  String
+  property    Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  inquirerId  String?
+  inquirer    User?    @relation("Inquirer", fields: [inquirerId], references: [id], onDelete: SetNull)
+  name        String
+  email       String
+  phone       String?
+  message     String
+  createdAt   DateTime @default(now())
+}
+
+model AdminAction {
+  id         String   @id @default(cuid())
+  adminId    String
+  admin      User     @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  action     String
+  targetId   String
+  notes      String?
+  createdAt  DateTime @default(now())
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([sessionToken])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@id([identifier, token])
+}
