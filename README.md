@@ -68,3 +68,4 @@ Images are saved into `public/uploads` and served locally.
 ## Notes
 - SQLite is default free local DB. PostgreSQL can be used by changing `DATABASE_URL` and Prisma datasource provider.
 - All major flows are implemented with real logic (no placeholder handlers).
+- `react-leaflet` is pinned to `^5.0.0` for React 19 compatibility.
