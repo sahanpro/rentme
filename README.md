@@ -25,6 +25,7 @@ Production-style full-stack property marketplace built with **Next.js App Router
 ## Quick start
 ```bash
 cp .env.example .env
+ls package.json
 npm install
 npx prisma generate
 npx prisma migrate dev --name init
